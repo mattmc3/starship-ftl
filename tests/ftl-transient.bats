@@ -237,6 +237,23 @@ print "active=$_ftl_transient_active"'
   [ "${lines[3]}" = "active=1" ]
 }
 
+@test "enabling does not re-chain a wrapper that calls the dispatcher" {
+  # Registering over it puts the wrapper inside the dispatcher, and they recurse.
+  run zfix_i minimal.toml 'autoload -Uz add-zle-hook-widget
+noop() { : }
+add-zle-hook-widget zle-line-init noop
+add-zle-hook-widget zle-line-finish noop
+wrap_init() { azhw:zle-line-init "$@" }
+wrap_finish() { azhw:zle-line-finish "$@" }
+zle -N zle-line-init wrap_init
+zle -N zle-line-finish wrap_finish
+ftl-transient on transient
+print "init=${widgets[zle-line-init]}"
+print "finish=${widgets[zle-line-finish]}"'
+  [ "${lines[0]}" = "init=user:wrap_init" ]
+  [ "${lines[1]}" = "finish=user:wrap_finish" ]
+}
+
 @test "enabling twice registers the hook only once" {
   run zfix_i minimal.toml 'ftl-transient on transient
 ftl-transient on transient

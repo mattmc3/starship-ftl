@@ -120,8 +120,12 @@ _ftl_transient_enable() {
   fi
 
   add-zsh-hook precmd _ftl_transient_precmd
-  add-zle-hook-widget zle-line-finish _ftl_transient_truncate
-  add-zle-hook-widget zle-line-init _ftl_transient_fresh
+  # Registering over another plugin's widget chains it into the dispatcher, which
+  # loops if that widget calls the dispatcher itself. precmd takes over line-finish.
+  [[ ${widgets[zle-line-finish]:-user:azhw:zle-line-finish} == user:azhw:zle-line-finish ]] &&
+    add-zle-hook-widget zle-line-finish _ftl_transient_truncate
+  [[ ${widgets[zle-line-init]:-user:azhw:zle-line-init} == user:azhw:zle-line-init ]] &&
+    add-zle-hook-widget zle-line-init _ftl_transient_fresh
   _ftl_transient_wrap_send_break
   _ftl_transient_active=1
 }

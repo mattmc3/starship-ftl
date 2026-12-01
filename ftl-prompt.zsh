@@ -335,9 +335,13 @@ _ftl_prompt_sync_defer() {
   local -i deferred=0
 
   # Without zsh/zutil loaded, add-zle-hook-widget silently registers nothing.
+  # Registering over another plugin's zle-line-init chains its widget into the
+  # dispatcher, which loops if that widget calls the dispatcher itself.
   autoload -Uz add-zle-hook-widget
-  zmodload zsh/zutil 2>/dev/null &&
-    add-zle-hook-widget zle-line-init _ftl_prompt_sync_end 2>/dev/null && deferred=1
+  if [[ ${widgets[zle-line-init]:-user:azhw:zle-line-init} == user:azhw:zle-line-init ]]; then
+    zmodload zsh/zutil 2>/dev/null &&
+      add-zle-hook-widget zle-line-init _ftl_prompt_sync_end 2>/dev/null && deferred=1
+  fi
 
   typeset -gi _ftl_prompt_sfd=0
   if (( $+builtins[sysopen] )) &&

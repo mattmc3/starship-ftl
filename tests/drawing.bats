@@ -104,6 +104,26 @@ EOF
   [ "$(count "$output" '<SYNC-OFF>')" = "1" ]
 }
 
+@test "a plugin that wraps the zle-line-init dispatcher is not re-chained" {
+  # A wrapper that calls azhw:zle-line-init directly. Registering a hook after
+  # that puts the wrapper inside the dispatcher, and the two recurse.
+  cat > "${ZD}/.zshrc" <<EOF
+export STARSHIP_CONFIG=${BATS_TEST_DIRNAME}/fixtures/plain.toml
+autoload -Uz add-zsh-hook add-zle-hook-widget
+noop() { : }
+add-zle-hook-widget zle-line-init noop
+wrap_init() { azhw:zle-line-init "\$@" }
+_wrap_precmd() { zle -N zle-line-init wrap_init; add-zsh-hook -d precmd _wrap_precmd }
+add-zsh-hook precmd _wrap_precmd
+source ${REPO}/ftl-prompt.zsh
+ftl-prompt starship
+EOF
+  run capture
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"maximum nested"* ]]
+  [ "$(count "$output" '<SYNC-OFF>')" = "1" ]
+}
+
 @test "startup output that is only escape sequences gets no row of its own" {
   # Terminal.app's shell integration writes an OSC 7 from a precmd registered
   # before ours, so it lands in the capture log. Replaying it must not push the
